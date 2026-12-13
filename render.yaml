@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# Mem0 on Render: https://github.com/mem0ai/mem0 (self-hosted server)
+services:
+  # REST API that your agents and apps call.
+  - type: web
+    name: mem0
+    runtime: docker
+    plan: standard
+    region: virginia
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /docs
+    autoDeployTrigger: commit
+    disk:
+      name: history
+      mountPath: /app/history
+      sizeGB: 1
+    envVars:
+      - key: POSTGRES_HOST
+        fromDatabase: { name: mem0-db, property: host }
+      - key: POSTGRES_PORT
+        fromDatabase: { name: mem0-db, property: port }
+      - key: POSTGRES_DB
+        fromDatabase: { name: mem0-db, property: database }
+      - key: POSTGRES_USER
+        fromDatabase: { name: mem0-db, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: mem0-db, property: password }
+      # Signs dashboard login tokens.
+      - key: JWT_SECRET
+        generateValue: true
+      # Admin API key for scripts and SDKs. Send it as the X-API-Key header.
+      # You can also create per-user keys in the dashboard.
+      - key: ADMIN_API_KEY
+        generateValue: true
+      # Required: the default LLM and embedder are OpenAI models.
+      - key: OPENAI_API_KEY
+        sync: false
+      # Optional: switch the LLM or embedder in the dashboard's settings.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      # Upstream sends an anonymous onboarding event by default.
+      - key: MEM0_TELEMETRY
+        value: "false"
+
+  # Web dashboard for setup, API keys, memories, and request logs.
+  - type: web
+    name: mem0-dashboard
+    runtime: docker
+    plan: starter
+    region: virginia
+    dockerfilePath: ./dashboard/Dockerfile
+    dockerContext: ./dashboard
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # Used at build time for the /backend proxy and at runtime for
+      # server-side calls. Both go over Render's private network.
+      - key: API_HOSTPORT
+        fromService: { type: web, name: mem0, property: hostport }
+
+databases:
+  - name: mem0-db
+    plan: basic-1gb
+    region: virginia
+    postgresMajorVersion: "17"
+    databaseName: mem0
+    user: mem0
+    ipAllowList: []
