@@ -42,6 +42,12 @@ services:
         sync: false
       - key: GOOGLE_API_KEY
         sync: false
+      # Default models. Upstream's default LLM (gpt-5-mini) has been retired by
+      # OpenAI. Change these to any model your key can use.
+      - key: MEM0_DEFAULT_LLM_MODEL
+        value: gpt-5.4-mini
+      - key: MEM0_DEFAULT_EMBEDDER_MODEL
+        value: text-embedding-3-small
       # Upstream sends an anonymous onboarding event by default.
       - key: MEM0_TELEMETRY
         value: "false"
