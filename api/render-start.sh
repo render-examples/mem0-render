@@ -2,6 +2,13 @@
 # Start script for the Mem0 API on Render.
 set -eu
 
+# Upstream builds its OpenAI client at import time and crashes without a key.
+if [ -z "${OPENAI_API_KEY:-}" ]; then
+  echo "OPENAI_API_KEY is required: the default LLM and embedder are OpenAI models." >&2
+  echo "Set it in this service's Environment tab and redeploy." >&2
+  exit 1
+fi
+
 # Users, API keys, and request logs share the memories database.
 export APP_DB_NAME="${APP_DB_NAME:-$POSTGRES_DB}"
 
